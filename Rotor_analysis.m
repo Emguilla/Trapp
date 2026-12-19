@@ -1,6 +1,6 @@
 function ROTOR=Rotor_analysis(POSCAR,idx_origin,idx_rotor,sigma,varargin)
 %==================================================================================================================================%
-% Rotor_analysis.m: Post-processing of a rotation calculation and creation of a ROTOR structure (v0.1.2)
+% Rotor_analysis.m: Post-processing of a rotation calculation and creation of a ROTOR structure (v0.1.3)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (28/10/2026) - Creation
@@ -8,6 +8,8 @@ function ROTOR=Rotor_analysis(POSCAR,idx_origin,idx_rotor,sigma,varargin)
 %   version 0.1.1 (29/10/2026) - Bug fix: there was an error wrt isnan for "idx_n" check when user-defined with two indices.
 %       contrib: EYG
 %   version 0.1.2 (31/10/2026) - Add a field to store the displacement associated with the rotation of the rotor
+%       contrib: EYG
+%   version 0.1.3 (19/12/2026) - Add a visualisation of the rotor and its rotational axis
 %       contrib: EYG
 %==================================================================================================================================%
 % args:
@@ -85,11 +87,11 @@ origin=POSCAR.positions(idx_origin,:);
 
 % extraction of the rotation axis vector. If neither "idx_n" nor "n" are set by the user, the default is to set the rotation axis 
 % as the vector from the anchor/origin to the CM of the rotor (excluding the anchor/origin atom).
+idx_rotor_short=idx_rotor(~(idx_rotor==idx_origin));
+CM_rotor=sum(POSCAR.positions(idx_rotor_short,:))/length(idx_rotor_short);
 if any(isnan(idx_n))&&any(isnan(n))
-    idx_rotor_short=idx_rotor(~(idx_rotor==idx_origin));
-    CM_rotor_short=sum(POSCAR.positions(idx_rotor_short,:))/length(idx_rotor_short);
-    n=CM_rotor_short-POSCAR.positions(idx_origin,:);
-else
+    n=CM_rotor-POSCAR.positions(idx_origin,:);
+elseif any(isnan(n))
     if isscalar(idx_n)
         n=POSCAR.positions(idx_n,:)-POSCAR.positions(idx_origin,:);
     elseif length(idx_n)==2
@@ -102,9 +104,12 @@ end
 % Extraction of the rotor from the POSCAR
 Rotor_0=subPOSCAR(POSCAR,idx_rotor);
 
+% Display rotor
+molecule3D(Rotor_0)
+hold on
+plot3(CM_rotor(1)+[-0.2*n(1) 0.2*n(1)]*100,CM_rotor(2)+[-0.2*n(2) 0.2*n(2)]*100,CM_rotor(3)+[-0.2*n(3) 0.2*n(3)]*100)
 % Rotation of the rotor to match the rotational axis and the z-axis, and translation of the anchor to the origin
 [Rotor_z,~,~,~]=RotorProjectionZ(origin,n,Rotor_0);
-
 % Computation of the inertia moment
 [~,~,Iz]=InertiaMoment(Rotor_z);
 
