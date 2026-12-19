@@ -16,6 +16,8 @@ function VIB=VIB_analysis(path)
 %                               determine which frequency should be substituted by the free or hindered rotation frequency.
 %   version 0.4.1 (27/11/2026) - Add a condition to check the completeness of the phonon calculation in case some DOF are frozen.
 %       contrib: EYG
+%   version 0.4.1.1 (19/12/2026) - Bug fix on the condition to be check wrt completeness of the phonon calculation.
+%       contrib: EYG
 %==================================================================================================================================%
 % args:
 %   path:   Location of the directory where the phonon calculation are located
@@ -64,7 +66,7 @@ for p=1:n_TS
     VIB(p).E=Energy(1);
     %Reading of the DYNMAT
     DYNMAT=readDYNMAT([path,ldir(p).name,'/DYNMAT']);
-    if ~all(DYNMAT.mask)
+    if ~all(DYNMAT.mask(:))
         error('DYNMAT structure result from a calculation with frozen DOF!')
     end
     Natoms=DYNMAT.Natoms;
