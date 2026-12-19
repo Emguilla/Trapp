@@ -1,7 +1,7 @@
 function frames=ReactionRendering(R_in,aLim,bLim,cLim,varargin)
 %==================================================================================================================================%
 % ReactionRendering.m:  Render an animated or static 3D model of an atomic structure, with or without the corresponding energy 
-%                       profile (v0.4.3)
+%                       profile (v0.4.3.1)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (28/08/2025) - Creation
@@ -28,6 +28,8 @@ function frames=ReactionRendering(R_in,aLim,bLim,cLim,varargin)
 %       contrib: EYG                "uniform_digits_tick" function. In addition, there is an additional optional argument to decide
 %                                   whether the reaction coordinate values should be displayed.
 %   version 0.4.3 (25/11/2026) - Add an optional argument to display the figure in fullscreen.
+%       contrib: EYG
+%   version 0.4.3.1 (19/12/2026) - Bug fix on the default size of the figure wrt inclusion or not the energy profile in the figure.
 %       contrib: EYG
 %==================================================================================================================================%
 % args:
@@ -97,22 +99,21 @@ if exist('varargin','var')
         end
     end
 end
-
 fig=figure;
 if save_data
     fig.Color=[1 1 1];
 end
 if fullscreen
     fig.WindowState='maximized';
-else
-    fig.Position=[200 120 1200 425];
 end
+
 
 if ~isfield(R_in,'POSCAR')
     POSCARs=R_in;
     EnergyProfile=false;
     n_images=length(POSCARs);
 else
+    fig.Position=[200 120 1200 425];
     POSCARs=R_in(end).CONTCAR;
     E0=R_in(1).energies(1,end);
     n_images=length(R_in(end).POSCAR);
