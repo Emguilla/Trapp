@@ -1,6 +1,6 @@
 function axout = molecule3D(POSCAR,aLim,bLim,cLim,varargin)
 %==================================================================================================================================%
-% molecule3D.m: Draw 3D molecules (v3.3) (based on André Ludwig's - aludwig@phys.ethz.ch - 2020 molecule3D script)
+% molecule3D.m: Draw 3D molecules (v3.4) (based on André Ludwig's - aludwig@phys.ethz.ch - 2020 molecule3D script)
 %               (https://www.mathworks.com/matlabcentral/fileexchange/55231-molecule3d). Retrieved December 3, 2020.
 %==================================================================================================================================%
 % Version history:
@@ -48,6 +48,9 @@ function axout = molecule3D(POSCAR,aLim,bLim,cLim,varargin)
 %       author: EYG
 %   version 3.3 (06/09/2026) - The opt. arg. "save" has been splt in two: "sv_format" and "sv_filename".
 %       author: EYG
+%   version 3.4 (19/12/2026) - Add optional argument to partially mask atoms, with a control on the opacity of the bonds and atoms. 
+%       author: EYG             In addition, the figure size can be required to fill the whole screen ("fullscreen" argument set to 
+%                               true).
 %==================================================================================================================================%
 % args:
 %   POSCAR:             POSCAR structure, or path+filename of a POSCAR file
@@ -89,6 +92,14 @@ function axout = molecule3D(POSCAR,aLim,bLim,cLim,varargin)
 %                           (default: "min(Vol3D(:))+[10 50 90]*(max(Vol3D(:))-min(Vol3D(:)))"
 %                       'colormap', followed by a string to specify which colormap is wanted
 %                           (default: RYB colormap)
+%                       'fullscreen', followed by true or false to specify whether the figure should be displayed fullscreen
+%                           (default: false)
+%                       'shadow', followed by the indices of the atoms to be partially masked.
+%                           (default: empty vector)
+%                       'shadow_cyl_intensity', followed by the intensity of the mask on the bonds ("0" correspond to fully masked)
+%                           (default: FaceAlphaCyl=0.5)
+%                       'shadow_sph_intensity', followed by the intensity of the mask on the atoms ("0" correspond to fully masked)
+%                           (default: FaceAlphaSph=0.5)
 %==================================================================================================================================%
 load('ptable.mat')
 load('colormaps.mat');
@@ -157,6 +168,10 @@ NS = 50; % Number of faces on the spheres
 NB = 50; % Number of faces on the cylinders
 lights=true;
 style='ballstick';
+fullscreen=false;
+FaceAlphaCyl=0.5;
+FaceAlphaSph=0.5;
+shadow_atoms=[];
 clrmap=[0 0.4470 0.7410;0.9290 0.6940 0.1250;1 0 0];
 % Reading of the optional argument
 if exist('varargin','var')
@@ -273,6 +288,14 @@ if exist('varargin','var')
                     case 'jet'
                         clrmap=c_jet;
                 end
+            case 'fullscreen'
+                fullscreen=varargin{p+1};
+            case 'shadow'
+                shadow_atoms=varargin{p+1};
+            case 'shadow_cyl_intensity'
+                FaceAlphaCyl=varargin{p+1};
+            case 'shadow_sph_intensity'
+                FaceAlphaSph=varargin{p+1};
             otherwise
                 error('unknown optional argument')
         end
@@ -281,6 +304,13 @@ end
 if volumetric_data&&~isovalues_set
     isovalues=min(Vol3D(:))+[0.10 0.50 0.90]*(max(Vol3D(:))-min(Vol3D(:)));
 end
+
+%==================================================================================================================================%
+% Check which atoms, if any, must be in a lighter color version (as if they were masked) and store the information in the
+% "constraint" field of the POSCAR.
+%==================================================================================================================================%
+POSCAR.constraint(:)=true;
+POSCAR.constraint(shadow_atoms,:)=false;
 %==================================================================================================================================%
 % Computation of the position of the atoms within the boundary set by XLim, YLim, ZLim
 %==================================================================================================================================%
@@ -411,6 +441,7 @@ else
         kv=ksv_n;
     end
 end
+
 %==================================================================================================================================%
 % Drawing of the spheres and cylinders
 %==================================================================================================================================%
@@ -440,7 +471,11 @@ for k = 1:size(xyz,1)
     sx=xyz(k,1)+radii(k)*sx;
     sy=xyz(k,2)+radii(k)*sy;
     sz=xyz(k,3)+radii(k)*sz;
+    if any(~POSCAR.constraint(k,:))
+    surface(sx,sy,sz,'FaceColor',atcol(POSCAR.Z(k),:),'EdgeColor','none','FaceLighting','gouraud','FaceAlpha',FaceAlphaSph)
+    else
     surface(sx,sy,sz,'FaceColor',atcol(POSCAR.Z(k),:),'EdgeColor','none','FaceLighting','gouraud')
+    end
 end
 
 % draw cylinders for the pair which index k is included in the restricted list ks
@@ -470,7 +505,11 @@ for p_ks=ks
         cylx=pos(p,1)+(-1)^(p+1)*cylx;
         cyly=pos(p,2)+(-1)^(p+1)*cyly;
         cylz=pos(p,3)+(-1)^(p+1)*cylz;
-        surface(cylx,cyly,cylz,'FaceColor',atcol(POSCAR.Z(pairs(p_ks,p)),:),'EdgeColor','none','FaceLighting','gouraud')
+        if any(~POSCAR.constraint(pairs(p_ks,1),:))||any(~POSCAR.constraint(pairs(p_ks,2),:))
+            surface(cylx,cyly,cylz,'FaceColor',atcol(POSCAR.Z(pairs(p_ks,p)),:),'EdgeColor','none','FaceLighting','gouraud','FaceAlpha',FaceAlphaCyl)
+        else
+            surface(cylx,cyly,cylz,'FaceColor',atcol(POSCAR.Z(pairs(p_ks,p)),:),'EdgeColor','none','FaceLighting','gouraud')
+        end
     end
 end
 if exist('ksv_n','var')
@@ -574,6 +613,13 @@ end
 if lights
     cl=camlight(0,0);
 end
+
+% Display 3D model using full resolution
+fig=gcf;
+if fullscreen
+    fig.WindowState='maximized';
+end
+
 % Set camera direction (and optionally save)
 if ~multi_view
     view(default_view_angle+rotate_view_angle)
@@ -629,6 +675,7 @@ end
 if verbose
     toc
 end
+
 % if output arguments specified in the call to the currently executing function, outputs the axes
 if nargout > 0
     axout = ax;
