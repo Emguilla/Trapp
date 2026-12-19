@@ -1,6 +1,6 @@
 function EnergyPathway=NEB_analysis(varargin)
 %==================================================================================================================================%
-% NEB_analysis.m:   Post-processing of a (c)NEB calculation (v0.3.5.3)
+% NEB_analysis.m:   Post-processing of a (c)NEB calculation (v0.3.5.4)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (02/09/2025) - Creation using bits and pieces from my thesis works
@@ -43,6 +43,8 @@ function EnergyPathway=NEB_analysis(varargin)
 %       contrib: EYG
 %   version 0.3.5.3 (28/10/2026) - Bug fix: check of the presence of OUTCAR file was broken, looking for it in the parent directory
 %       contrib: EYG
+%   version 0.3.5.4 (19/12/2026) - Bug fix: the "path" argument should not have been included in relative path past the "cd" 
+%       contrib: EYG                command. 
 %==================================================================================================================================%
 % args:
 %   If a single EnergyPathway input is provided as an argument, this function only outputs visual akin to the result of the
@@ -145,9 +147,9 @@ if ~visual_only
     % Find all directories containing endpoints and images, and reading of the energies, positions and forces for each iteration and
     % each image. This happen using the "subdir_ordering" function when subNEB is enabled.
     if subNEB
-        [ldir,~,~]=subdir_ordering(path);
+        [ldir,~,~]=subdir_ordering('.');
     else
-        ldir=dir([path,'0*']);
+        ldir=dir(['0*']);
         for p=1:length(ldir)
             image_depth{p}=0;
             lsname{p}=ldir(p).name;
