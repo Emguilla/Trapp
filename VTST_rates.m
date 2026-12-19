@@ -353,7 +353,6 @@ if length(T)>5
     [A0_Bwd,nT_Bwd,Ea_Bwd]=fit_arrh(T,k_Bwd);
     k_Fwd_fit=A0_Fwd*T.^nT_Fwd.*exp(-Ea_Fwd./(kB*T));
     k_Bwd_fit=A0_Bwd*T.^nT_Bwd.*exp(-Ea_Bwd./(kB*T));
-    disp(size(k_Fwd_fit-k_Fwd))
     diff_Fwd=100*abs(k_Fwd_fit-k_Fwd)./k_Fwd;
     diff_Bwd=100*abs(k_Bwd_fit-k_Bwd)./k_Bwd;
     mu_Fwd=mean(diff_Fwd);
