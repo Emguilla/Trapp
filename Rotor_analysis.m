@@ -1,6 +1,6 @@
 function ROTOR=Rotor_analysis(POSCAR,idx_origin,idx_rotor,sigma,varargin)
 %==================================================================================================================================%
-% Rotor_analysis.m: Post-processing of a rotation calculation and creation of a ROTOR structure (v0.1.3)
+% Rotor_analysis.m: Post-processing of a rotation calculation and creation of a ROTOR structure (v0.1.4)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (28/10/2026) - Creation
@@ -11,6 +11,9 @@ function ROTOR=Rotor_analysis(POSCAR,idx_origin,idx_rotor,sigma,varargin)
 %       contrib: EYG
 %   version 0.1.3 (19/12/2026) - Add a visualisation of the rotor and its rotational axis
 %       contrib: EYG
+%   version 0.1.3.1 (23/12/2026) - Renormalisation of the rotational axis of symmetry and creation of a new figure to avoid 
+%                                   plotting over existing figures.
+%       author: EYG
 %==================================================================================================================================%
 % args:
 %   POSCAR:         POSCAR structure or string pointing to the location of the POSCAR file to be read as a POSCAR structure
@@ -101,13 +104,18 @@ elseif any(isnan(n))
     end
 end
 
+% Normalisation of the rotational axis vector
+n=n/norm(n);
+
 % Extraction of the rotor from the POSCAR
 Rotor_0=subPOSCAR(POSCAR,idx_rotor);
 
-% Display rotor
+% Display rotor and rotational axis of symmetry
+figure;
 molecule3D(Rotor_0)
 hold on
 plot3(CM_rotor(1)+[-0.2*n(1) 0.2*n(1)]*100,CM_rotor(2)+[-0.2*n(2) 0.2*n(2)]*100,CM_rotor(3)+[-0.2*n(3) 0.2*n(3)]*100)
+
 % Rotation of the rotor to match the rotational axis and the z-axis, and translation of the anchor to the origin
 [Rotor_z,~,~,~]=RotorProjectionZ(origin,n,Rotor_0);
 % Computation of the inertia moment
