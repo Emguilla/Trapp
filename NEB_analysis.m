@@ -1,6 +1,6 @@
 function EnergyPathway=NEB_analysis(varargin)
 %==================================================================================================================================%
-% NEB_analysis.m:   Post-processing of a (c)NEB calculation (v0.3.5.4)
+% NEB_analysis.m:   Post-processing of a (c)NEB calculation (v0.3.6)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (02/09/2025) - Creation using bits and pieces from my thesis works
@@ -45,6 +45,8 @@ function EnergyPathway=NEB_analysis(varargin)
 %       contrib: EYG
 %   version 0.3.5.4 (19/12/2026) - Bug fix: the "path" argument should not have been included in relative path past the "cd" 
 %       contrib: EYG                command. 
+%   version 0.3.6 (23/12/2026) - The return to the initial directory (at the root of the relative path) now occurs BEFORE the 
+%       contrib: EYG                NEB structure is saved.
 %==================================================================================================================================%
 % args:
 %   If a single EnergyPathway input is provided as an argument, this function only outputs visual akin to the result of the
@@ -304,11 +306,11 @@ if ~visual_only
     else
         EnergyPathway.EDIFFG=NaN;
     end
+    cd(curr_dir)
     % save if requested
     if save_data
         save(filename,'EnergyPathway')
     end
-    cd(curr_dir)
 end
 subNEB=false;
 cmap=colororder;
@@ -429,4 +431,3 @@ elseif postprocessing&&~subNEB&&isscalar(EnergyPathway.XDATCAR(1,:)) % Case of a
         set(gca,'fontsize',12,'fontname','cambria math')
     end
 end
-cd(curr_dir)
