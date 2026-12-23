@@ -1,6 +1,6 @@
-function VIB=VIB_analysis(path)
+function VIB=VIB_analysis(path,varargin)
 %==================================================================================================================================%
-% VIB_analysis.m: Data extraction and diagonalisation of the (multiple) phonon calculations (v0.4.1)
+% VIB_analysis.m: Data extraction and diagonalisation of the (multiple) phonon calculations (v0.4.2)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (03/07/2026) - Creation
@@ -18,15 +18,28 @@ function VIB=VIB_analysis(path)
 %       contrib: EYG
 %   version 0.4.1.1 (19/12/2026) - Bug fix on the condition to be check wrt completeness of the phonon calculation.
 %       contrib: EYG
+%   version 0.4.2 (23/12/2026) - Add an optional argument to use HIVE input data for legacy reasons.
+%       contrib: EYG
 %==================================================================================================================================%
 % args:
 %   path:   Location of the directory where the phonon calculation are located
 %==================================================================================================================================%
 load('constant_fund.mat')
 
+hive=false;
 % Check that "path" ends with a slash or backslash
 if ~strcmpi(path(end),'/')&&~strcmpi(path(end),'\')
     path=[path,'/'];
+end
+
+% Reading of the optional argument
+if exist('varargin','var')
+    for p=1:2:length(varargin)
+        switch lower(varargin{p})
+            case 'hive'
+                hive=varargin{p+1};
+        end
+    end
 end
 
 % If the directory contains a DYNMAT file, it means it is a tight transition state or a groundstate calculation
@@ -132,21 +145,33 @@ for p=1:n_TS
     % Un-mass-weighted eigenvector matrix
     V=V(:,idx)./sqrt(repelem(DYNMAT.POSCAR.mass(:),3));
     VIB(p).V=V;
-    
+    if hive
+        VIB(p).nu=readFrequencies([path,ldir(p).name]);
+        VIB(p).nu=VIB(p).nu.*(abs(VIB(p).nu)>1e8);
+        for q=1:length(VIB(p).nu)
+            if VIB(p).nu(q)<0
+                VIB(p).nu(q)=VIB(p).nu(q)*-1i;
+            end
+        end
+    end
     % Extraction of the displacement associated with the rotation and with each phonon. Each phonon displacement is then projected
     % to find the best match for the rotation and determine which frequency to substitute with the rotation-like frequency of the 
     % hindered or free rotor.
     if isstruct(VIB(p).Rotor)
-        Rotor_0=rotn(VIB(p).Rotor.POSCAR.positions(VIB(p).Rotor.INPUT.idx_origin,:),VIB(p).Rotor.INPUT.n,5,subPOSCAR(VIB(p).Rotor.POSCAR,VIB(p).Rotor.INPUT.idx_rotor));
-        CONTCAR=VIB(p).Rotor.POSCAR;
-        CONTCAR.positions(VIB(p).Rotor.INPUT.idx_rotor,:)=Rotor_0.positions;
-        ds_rot=CONTCAR.positions-VIB(p).Rotor.POSCAR.positions;
-        ds_rot=ds_rot/norm(ds_rot);
-        for vibidx=1:Natoms*3
-            [ds_vib,~]=PhononMotion(V,vibidx);
-            VIB(p).Rotor.proj(vibidx)=abs(dot(ds_rot(:),ds_vib(:)))/norm(ds_rot(:))/norm(ds_vib(:));
+        if hive
+            VIB(p).Rotor.vibidx=load([path,ldir(p).name,'/rovib_idx.dat']);
+        else
+            Rotor_0=rotn(VIB(p).Rotor.POSCAR.positions(VIB(p).Rotor.INPUT.idx_origin,:),VIB(p).Rotor.INPUT.n,5,subPOSCAR(VIB(p).Rotor.POSCAR,VIB(p).Rotor.INPUT.idx_rotor));
+            CONTCAR=VIB(p).Rotor.POSCAR;
+            CONTCAR.positions(VIB(p).Rotor.INPUT.idx_rotor,:)=Rotor_0.positions;
+            ds_rot=CONTCAR.positions-VIB(p).Rotor.POSCAR.positions;
+            ds_rot=ds_rot/norm(ds_rot);
+            for vibidx=1:Natoms*3
+                [ds_vib,~]=PhononMotion(V,vibidx);
+                VIB(p).Rotor.proj(vibidx)=abs(dot(ds_rot(:),ds_vib(:)))/norm(ds_rot(:))/norm(ds_vib(:));
+            end
+            [~,VIB(p).Rotor.vibidx]=max(VIB(p).Rotor.proj);
         end
-        [~,VIB(p).Rotor.vibidx]=max(VIB(p).Rotor.proj);
     end
     % Check the presence of only 3 translation, zero-frequency modes
     if sum(VIB(p).nu==0)~=3
