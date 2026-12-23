@@ -1,6 +1,6 @@
 function Freq=readFrequencies(path,varargin)
 %==================================================================================================================================%
-% readFrequencies.m: Extraction of the frequencies of a system from the output of HIVE (v0.3.1)
+% readFrequencies.m: Extraction of the frequencies of a system from the output of HIVE (v0.4)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (14/08/2025) - Creation
@@ -13,6 +13,8 @@ function Freq=readFrequencies(path,varargin)
 %       author: EYG             HIVE_analysis
 %   version 0.3.1 (07/07/2026) - The use of a previously processed save is restricted to cases where the OUTCAR is older.
 %       contrib: EYG
+%   version 0.4 (32/12/2026) - The output variable "Freq" is now sorted in increasing order to match outputs from the MatLab 
+%       author: EYG             diagonalisation and that of HIVE.
 %==================================================================================================================================%
 % args:
 %   path:   Location of the directory where the PHONONOUT.hive file is stored
@@ -56,6 +58,7 @@ while ~isempty(Data{k})
     end
     k=k+1;
 end
+Freq=sort(Freq);
 if ~save
     delete([path,'Freq_HIVE.dat'])
 end
