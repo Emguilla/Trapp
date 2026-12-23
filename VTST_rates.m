@@ -1,6 +1,6 @@
 function R_out=VTST_rates(path,press,V,T,molecules,concentrations,gas_Fwd,gas_Bwd,varargin)
 %==================================================================================================================================%
-% VTST_rates.m:  transition state theory calculation of reaction rate coefficient (v0.5.2)
+% VTST_rates.m:  transition state theory calculation of reaction rate coefficient (v0.6)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (14/08/2025) - Creation (based on former bits and pieces from my thesis)
@@ -26,6 +26,11 @@ function R_out=VTST_rates(path,press,V,T,molecules,concentrations,gas_Fwd,gas_Bw
 %   version 0.5.2 (31/10/2026) - Since the frequency array of the VIB structure is now a complex array (instead of a real array
 %       contrib: EYG                which negative values correspond to imaginary numbers), the checks on the number of the zero
 %                                   and imaginary frequencies have been adapted.
+%   version 0.6 (23/12/2026) - Re-organisation of the OUTPUT structure. In addition, the variable that is loaded from the "NEB.mat"
+%       contrib: EYG            file can be named either "NEB" or "EnergyPathway" (which is the default name when asking 
+%                               "NEB_analysis.m" to do the recording of the "NEB.mat" file). The warning related to a "stray" NEB
+%                               calculation (containing images different than the one(s) used for the phonon calculation now
+%                               presents the user with the maximum atom-to-atom distance between the POSCARs.
 %==================================================================================================================================%
 % args:
 %   path:           Location of reaction directory
@@ -75,6 +80,10 @@ else
     load([path,'Images/NEB.mat'])
 end
 
+if ~exist('NEB','var')&&exist('EnergyPathway','var')
+    NEB=EnergyPathway;
+end
+
 % Reading of the POSCARs
 for p=1:n_lTS
     if n_lTS>1
@@ -85,12 +94,14 @@ for p=1:n_lTS
         end
     else
         for q=1:length(NEB.CONTCAR)
-            ds(q)=ds_POSCAR(NEB.CONTCAR(q),VIB.POSCAR);
+            [ds(q),ds_vec]=ds_POSCAR(NEB.CONTCAR(q),VIB.POSCAR);
+            dsvecnorm{q}=vecnorm(ds_vec')';
         end
         [minds,mindsidx]=min(ds);
         if minds>ds_tol
             warning(sprintf(['The CONTCARs of the NEB do not match with the POSCAR of vibrational calculation.' ...
-                '\nClosest match is image ',NEB.POSCAR(mindsidx-1).Title,' with a difference of ',num2str(minds,'%6.2e'),' Angstrom.']))
+                '\nClosest match is image ',NEB.POSCAR(mindsidx-1).Title,' with a maximum difference of '...
+                num2str(max(dsvecnorm{mindsidx}),'%6.2e'),' Angstrom.']))
         end
     end
     nDOF(p)=3*sum(VIB(p).POSCAR.n_chemicals);
@@ -206,7 +217,7 @@ for p=1:length(T)
             else
                 Rotor_mode=2;
             end
-            [nu{q},nu_vib(p,q),nu_rot(p,q)]=VibRot_Freq(VIB(q),T(p));
+            [nu{q},nu_rovib(p,q),nu_rot(p,q)]=VibRot_Freq(VIB(q),T(p));
             if sum(nu{q}==0)~=3
                 error('Severe problem found: there are fewer or more than three zero-frequency vibrational mode!')
             elseif sum(imag(nu{q})~=0)<1
@@ -310,22 +321,21 @@ R_out.gas=gas;
 
 % Third, the "static" properties of reactants, products, images and TS are saved. Each subfield of TST is itself a structure, see
 % above for their precise definition
-R_out.TST.Reactants=s0;
-R_out.TST.Products=sf;
-R_out.TST.Products=sf;
-R_out.TST.nu_vib_I=nu_vib_I;
-R_out.TST.nu_rot_I=nu_rot_I;
-R_out.TST.nu_rot_F=nu_rot_F;
-R_out.TST.nu_vib_F=nu_vib_F;
 R_out.TST.NEB=NEB;
-R_out.TST.TS=TS;
-R_out.TST.idx_Fwd=idx_Fwd;
-R_out.TST.idx_Bwd=idx_Bwd;
 R_out.TST.VIB=VIB;
-R_out.TST.nu_rot=nu_rot;
-R_out.TST.nu_rot_hind=nu_rot_hind;
-R_out.TST.nu_rot_free=nu_rot_free;
-R_out.TST.nu_vib=nu_vib;
+R_out.TST.Reactants.POSCAR=s0;
+R_out.TST.Reactants.nu_vib=nu_vib_I;
+R_out.TST.Reactants.nu_rot=nu_rot_I;
+R_out.TST.Products.POSCAR=sf;
+R_out.TST.Products.nu_rot=nu_rot_F;
+R_out.TST.Products.nu_vib=nu_vib_F;
+R_out.TST.TS=TS;
+R_out.TST.TS.nu_rovib=nu_rovib;
+R_out.TST.TS.idx_Fwd=idx_Fwd;
+R_out.TST.TS.idx_Bwd=idx_Bwd;
+R_out.TST.TS.nu_rot=nu_rot;
+R_out.TST.TS.nu_rot_hind=nu_rot_hind;
+R_out.TST.TS.nu_rot_free=nu_rot_free;
 
 % Finally, the reaction rate coefficients and related parameters are stored. The energies are expressed in eV, the effective
 % reaction rate coefficient in s^-1, and the units of A and k depends on the presence or absence of a gas phase particle.
