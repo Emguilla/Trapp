@@ -1,7 +1,7 @@
-function [nu_f,nu_vib,nu_rot]=VibRot_Freq(VIB,T,varargin)
+function [nu_f,nu_rovib,nu_rot]=VibRot_Freq(VIB,T,varargin)
 %==================================================================================================================================%
 % VibRot_Freq.m:    calculation of the pseudo-vibrational frequency corresponding to the rotational partition function of a 
-%                   rotor-like adsorbate on a surface (v0.4)
+%                   rotor-like adsorbate on a surface (v0.4.0.1)
 %==================================================================================================================================%
 % Version history:
 %   version 0.1 (19/02/2026) - Creation by merging hr_freq.m and fr_freq.m
@@ -16,6 +16,8 @@ function [nu_f,nu_vib,nu_rot]=VibRot_Freq(VIB,T,varargin)
 %   version 0.4 (31/10/2026) - Modification to accomodate the fact that frequencies are now listed in increasing order due to the 
 %       author: EYG             diagonalisation being performed within the toolbox rather than relying on HIVE. In addition, the 
 %                               automatic mode is now set to 0 and remain the default mode
+%   version 0.4.0.1 (23/12/2026) - Change of the variable name "nu_vib" to "nu_rovib" for clarity.
+%       contrib: EYG 
 %==================================================================================================================================%
 % args:
 %   VIB:    Vibration structure on which the substitution should be performed
@@ -52,7 +54,7 @@ end
 % The output array starts as identical as the input array
 nu_i=VIB.nu;
 nu_f=VIB.nu;
-nu_vib=NaN;
+nu_rovib=NaN;
 nu_rot=NaN;
 % If the Rotor field of the VIB structure is itself a structure, its own fields are extract to get the free and hindered rotational 
 % partition function
@@ -62,7 +64,7 @@ if isstruct(VIB.Rotor)
     I=VIB.Rotor.Iz;
     NEB=VIB.Rotor.NEB;
     W=max(NEB.energies-NEB.energies(1))*e;
-    nu_vib=nu_f(idx);
+    nu_rovib=nu_f(idx);
     Q=sqrt(8*pi^3*I*kB*T/h^2)/n;
     % Calculation of the 1-D rotational partition function  
     % Calculation of the equivalent pseudo-frequency that produce the same partition function
